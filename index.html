@@ -1,0 +1,823 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>루나허브 폐쇄루프 대시보드</title>
+<style>
+:root{
+  --bg:#f7f6f2;--surface:#fff;--ink:#1c1e26;--soft:#4a4e5c;--faint:#8b8f9c;
+  --line:#e4e2db;--line-soft:#efeee9;--accent:#2f6b57;--accent-soft:#e5efe9;--accent-ink:#1f4a3c;
+  --agent:#3a5a94;--agent-soft:#e3eaf4;--agent-ink:#2a4372;
+  --amber:#b5772a;--amber-soft:#f4ead9;--rose:#a8443f;--rose-soft:#f4e2e0;
+  --mono:"SF Mono","Consolas",ui-monospace,monospace;
+  --sans:"Pretendard",-apple-system,"Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif;
+}
+@media(prefers-color-scheme:dark){:root{
+  --bg:#14161a;--surface:#1c1f25;--ink:#e8e7e2;--soft:#b3b6bf;--faint:#7d818c;
+  --line:#2e3138;--line-soft:#24272d;--accent:#6cc0a2;--accent-soft:#223832;--accent-ink:#9fd8c3;
+  --agent:#7ea0d8;--agent-soft:#1f2a3d;--agent-ink:#a8c2e8;
+  --amber:#d19a5c;--amber-soft:#38301f;--rose:#d98a85;--rose-soft:#3a2724;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);line-height:1.6;
+  -webkit-font-smoothing:antialiased;font-size:15px}
+.wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+header{border-bottom:1px solid var(--line);padding:38px 0 26px;
+  background:radial-gradient(120% 130% at 88% -20%,var(--agent-soft) 0%,transparent 55%)}
+.eyebrow{font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--agent-ink);
+  font-weight:700;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.eyebrow::before{content:"🌙"}
+h1{font-size:clamp(23px,3.6vw,32px);margin:0 0 8px;letter-spacing:-.02em;font-weight:800}
+.sub{color:var(--soft);margin:0;font-size:15px}
+.updated{font-size:12.5px;color:var(--faint);margin-top:12px;font-family:var(--mono)}
+section{padding:30px 0;border-bottom:1px solid var(--line-soft)}
+.sec-t{font-size:13px;letter-spacing:.1em;text-transform:uppercase;color:var(--agent);
+  font-weight:700;margin:0 0 16px}
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:10px}
+@media(max-width:720px){.cards{grid-template-columns:repeat(3,1fr)}}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 12px;text-align:center}
+.card-n{font-size:26px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.card-l{font-size:12px;color:var(--faint);margin-top:2px}
+.card.good .card-n{color:var(--accent)}
+.card.attn{border-color:var(--amber);background:var(--amber-soft)}
+.card.attn .card-n{color:var(--amber)}
+.card.muted .card-n{color:var(--faint)}
+
+/* proposal cards */
+.prop-card{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--amber);
+  border-radius:12px;padding:18px 20px;margin-bottom:14px}
+.prop-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+.prop-id{font-family:var(--mono);font-size:12px;color:var(--soft)}
+.prop-badge{font-size:11px;font-weight:700;color:var(--amber);background:var(--amber-soft);
+  padding:2px 10px;border-radius:20px}
+.prop-label{font-size:17px;font-weight:750;margin-bottom:12px}
+.namediff{background:var(--bg);border-radius:9px;padding:12px 14px;margin-bottom:14px}
+.nd{font-size:13.5px;line-height:1.5}
+.nd-tag{font-size:10.5px;font-weight:700;letter-spacing:.04em;padding:1px 7px;border-radius:5px;margin-right:8px;vertical-align:middle}
+.nd.before{color:var(--faint)}
+.nd.before .nd-tag{background:var(--line);color:var(--soft)}
+.nd.after{color:var(--ink);font-weight:600}
+.nd.after .nd-tag{background:var(--accent-soft);color:var(--accent-ink)}
+.nd-arrow{text-align:center;color:var(--faint);font-size:15px;margin:3px 0}
+.prop-meta{display:grid;grid-template-columns:1fr 1fr;gap:12px 20px;margin-bottom:14px}
+@media(max-width:600px){.prop-meta{grid-template-columns:1fr}}
+.pm-block .pm-k{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--agent);
+  font-weight:700;margin-bottom:4px}
+.pm-hyp{margin:0;padding-left:16px;font-size:13px;color:var(--soft)}
+.pm-hyp li{margin-bottom:2px}
+.pm-v{font-size:13px;color:var(--soft)}
+.prop-decision{font-size:13.5px;color:var(--ink);background:var(--accent-soft);
+  border-radius:8px;padding:10px 14px}
+.prop-decision b{color:var(--accent-ink)}
+.prop-decision .hint{color:var(--faint);font-size:12.5px}
+.empty{color:var(--faint);font-size:14px;padding:20px;text-align:center;
+  border:1px dashed var(--line);border-radius:10px}
+
+/* table */
+.table-scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;font-size:13.5px;min-width:640px}
+th,td{text-align:left;padding:10px 13px;border-bottom:1px solid var(--line-soft)}
+th{font-size:11.5px;letter-spacing:.03em;color:var(--faint);font-weight:700;text-transform:uppercase}
+tbody tr:last-child td{border-bottom:0}
+.t-label{font-weight:700;color:var(--accent-ink)}
+.t-kw{font-family:var(--mono);font-size:12.5px;color:var(--soft)}
+.t-num{font-variant-numeric:tabular-nums;color:var(--soft)}
+.t-iv{font-size:12px;color:var(--faint);font-family:var(--mono)}
+.verdict{font-size:12.5px;font-weight:700;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.v-enter{background:var(--accent-soft);color:var(--accent-ink)}
+.v-up{background:var(--accent-soft);color:var(--accent-ink)}
+.v-flat{background:var(--line-soft);color:var(--faint)}
+.v-down{background:var(--rose-soft);color:var(--rose)}
+.spark{width:130px;height:34px;display:block}
+.spark-line{fill:none;stroke:var(--accent);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.spark-end{fill:var(--accent)}
+.spark.miss .miss-line{stroke:var(--faint);stroke-width:1.5;stroke-dasharray:3 3}
+
+.legend{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.lg{font-size:12.5px;color:var(--soft);display:inline-flex;align-items:center;gap:6px;
+  padding:5px 11px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
+.note{background:var(--agent-soft);color:var(--agent-ink);border-radius:10px;padding:14px 18px;
+  font-size:13.5px;margin-top:16px;border-left:3px solid var(--agent)}
+.note b{font-weight:750}
+.flowmini{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:12.5px;color:var(--soft);margin-top:6px}
+.flowmini .n{padding:5px 10px;border-radius:7px;background:var(--surface);border:1px solid var(--line)}
+.flowmini .n.hi{background:var(--amber-soft);border-color:transparent;color:var(--amber);font-weight:700}
+.flowmini .ar{color:var(--faint)}
+footer{padding:26px 0 50px;color:var(--faint);font-size:12.5px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="eyebrow">루나허브 · 자율 폐쇄루프</div>
+  <h1>키워드 순위 실험 대시보드</h1>
+  <p class="sub">에이전트가 가설을 세우고 순위를 추적·검증합니다. 대표님은 "네이버 반영" 결재만 하시면 됩니다.</p>
+  <div class="updated">최종 갱신 2026-07-15</div>
+</div></header>
+
+<section><div class="wrap">
+  <div class="cards"><div class="card "><div class="card-n">69</div><div class="card-l">추적 실험</div></div><div class="card "><div class="card-n">3</div><div class="card-l">측정 스냅샷</div></div><div class="card good"><div class="card-n">0</div><div class="card-l">🟢 진입</div></div><div class="card good"><div class="card-n">0</div><div class="card-l">🔼 상승</div></div><div class="card muted"><div class="card-n">69</div><div class="card-l">⏸ 무변화</div></div><div class="card attn"><div class="card-n">2</div><div class="card-l">결재 대기</div></div></div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-t">🚦 결재 대기 — 대표님 결정 필요</div>
+  
+      <div class="prop-card">
+        <div class="prop-head">
+          <span class="prop-id">PILOT-A-차전자피-v1</span>
+          <span class="prop-badge">결재 대기</span>
+        </div>
+        <div class="prop-label">차전자피(파일럿A)</div>
+        <div class="namediff">
+          <div class="nd before"><span class="nd-tag">현재</span>프리미엄 인도산 차전자피분말 100% 차전자피 식이섬유 30포x2박스</div>
+          <div class="nd-arrow">↓</div>
+          <div class="nd after"><span class="nd-tag">개입안</span>차전자피분말 식이섬유영양제 식이섬유 장건강 배변활동 다이어트 포만감 30포</div>
+        </div>
+        <div class="prop-meta">
+          <div class="pm-block"><div class="pm-k">가설</div><ul class="pm-hyp"><li>거래형 '식이섬유영양제' 추가 → 해당 키워드 400위 안 진입</li><li>회색지대 '다이어트·포만감' 추가로 검색 접점 확대(공격모드)</li></ul></div>
+          <div class="pm-block"><div class="pm-k">예측</div><div class="pm-v">식이섬유영양제 → 400위 안 진입 · 차전자피분말 → 순위 상승</div></div>
+          <div class="pm-block"><div class="pm-k">근거</div><div class="pm-v">2차검증 최유리(카탈로그0.60·브랜드분산). 광고법: 변비=질병어 차단, 배변활동·장건강=식약처 안전. 공격모드 회색지대 허용.</div></div>
+        </div>
+        <div class="prop-decision">
+          대표님 결정: <b>승인</b> · 반려 · 선택 &nbsp;<span class="hint">(에이전트에게 "PILOT-A-차전자피-v1 승인" 이라고 알려주시면 됩니다)</span>
+        </div>
+      </div>
+      <div class="prop-card">
+        <div class="prop-head">
+          <span class="prop-id">PILOT-B-포스파티딜세린-v1</span>
+          <span class="prop-badge">결재 대기</span>
+        </div>
+        <div class="prop-label">포스파티딜세린(파일럿B)</div>
+        <div class="namediff">
+          <div class="nd before"><span class="nd-tag">현재</span>포스파티딜세린 영양제 효능 혈액순환 은행잎추출물 60캡슐 포스타디딜세린 포스파디</div>
+          <div class="nd-arrow">↓</div>
+          <div class="nd after"><span class="nd-tag">개입안</span>포스파티딜세린 은행잎추출물 인지력 기억력 두뇌영양제 집중력 수험생 60캡슐</div>
+        </div>
+        <div class="prop-meta">
+          <div class="pm-block"><div class="pm-k">가설</div><ul class="pm-hyp"><li>식약처 인정 '인지력·기억력' 명시 → 해당 키워드 진입</li><li>회색지대 '두뇌영양제·집중력·수험생' 추가(공격모드)</li><li>현 상품명의 '효능·혈액순환'(광고법위험) 제거 → 노출제외 리스크 해소</li></ul></div>
+          <div class="pm-block"><div class="pm-k">예측</div><div class="pm-v">인지력 → 순위 상승 · 기억력 → 순위 상승</div></div>
+          <div class="pm-block"><div class="pm-k">근거</div><div class="pm-v">2차검증 🟡(카탈로그0.60·브랜드분산). 건망증·치매=질병어 차단. 광고법 개선 겸용.</div></div>
+        </div>
+        <div class="prop-decision">
+          대표님 결정: <b>승인</b> · 반려 · 선택 &nbsp;<span class="hint">(에이전트에게 "PILOT-B-포스파티딜세린-v1 승인" 이라고 알려주시면 됩니다)</span>
+        </div>
+      </div>
+  <div class="flowmini">
+    <span class="n">에이전트 가설·초안</span><span class="ar">→</span>
+    <span class="n hi">여기서 대표님 승인</span><span class="ar">→</span>
+    <span class="n">사모님 네이버 반영</span><span class="ar">→</span>
+    <span class="n">에이전트 순위추적·검증</span>
+  </div>
+</div></section>
+
+<section><div class="wrap">
+  <div class="sec-t">📊 실험 현황 — 상품 × 키워드별 순위 추이</div>
+  <div class="table-scroll">
+    <table>
+      <thead><tr>
+        <th>상품</th><th>키워드</th><th>개입전(baseline)</th><th>최신순위</th>
+        <th>추이</th><th>판정</th><th>개입일</th>
+      </tr></thead>
+      <tbody>
+        <tr>
+          <td class="t-label">은행잎 징코플러스</td>
+          <td class="t-kw">은행잎추출물</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">은행잎</td>
+          <td class="t-kw">징코빌로바</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">은행잎</td>
+          <td class="t-kw">혈행개선</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">은행잎 징코플러스</td>
+          <td class="t-kw">기억력</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">은행잎 징코플러스</td>
+          <td class="t-kw">은행잎</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">대추생강차</td>
+          <td class="t-kw">생강청</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">대추생강차</td>
+          <td class="t-kw">대추차</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">대추생강차</td>
+          <td class="t-kw">대추생강청</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">은행잎</td>
+          <td class="t-kw">혈액순환</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">루테인</td>
+          <td class="t-kw">루테인지아잔틴</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">루테인</td>
+          <td class="t-kw">눈건강</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">루테인</td>
+          <td class="t-kw">눈영양제</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">포스파티딜세린</td>
+          <td class="t-kw">포스파티딜세린800</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">포스파티딜세린</td>
+          <td class="t-kw">혈액순환</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">포스파티딜세린</td>
+          <td class="t-kw">은행잎추출물</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">브로멜라인효소</td>
+          <td class="t-kw">소화효소</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">브로멜라인효소</td>
+          <td class="t-kw">아밀라아제</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">브로멜라인효소</td>
+          <td class="t-kw">파인애플효소</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">코큐텐</td>
+          <td class="t-kw">코엔자임Q10</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">코큐텐</td>
+          <td class="t-kw">코큐텐</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">코큐텐</td>
+          <td class="t-kw">항산화</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">프로바이오틱스</td>
+          <td class="t-kw">유산균</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">프로바이오틱스</td>
+          <td class="t-kw">대장유산균</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">프로바이오틱스</td>
+          <td class="t-kw">바나바잎</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">비타민C</td>
+          <td class="t-kw">메가도스비타민C</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">비타민C</td>
+          <td class="t-kw">항산화</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">비타민C</td>
+          <td class="t-kw">비타민씨</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">흑염소즙</td>
+          <td class="t-kw">흑염소진액</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">흑염소즙</td>
+          <td class="t-kw">흑염소엑기스</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">흑염소즙</td>
+          <td class="t-kw">부모님</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">건강즙</td>
+          <td class="t-kw">흑도라지청</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">건강즙</td>
+          <td class="t-kw">생강청</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">건강즙</td>
+          <td class="t-kw">도라지진액</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">MSM</td>
+          <td class="t-kw">관절</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">MSM</td>
+          <td class="t-kw">MSM식이유황</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">MSM</td>
+          <td class="t-kw">연골</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">MSM</td>
+          <td class="t-kw">상어연골</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">아연</td>
+          <td class="t-kw">아연영양제</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">아연</td>
+          <td class="t-kw">면역</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">멀티비타민</td>
+          <td class="t-kw">멀티비타민</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">아연</td>
+          <td class="t-kw">글루콘산</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">멀티비타민</td>
+          <td class="t-kw">종합비타민</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">멀티비타민</td>
+          <td class="t-kw">미네랄</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">비타민B</td>
+          <td class="t-kw">활성엽산</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">비타민B</td>
+          <td class="t-kw">엽산</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">비타민B</td>
+          <td class="t-kw">나이아신</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">CLA</td>
+          <td class="t-kw">공액리놀레산</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">멜라토닌</td>
+          <td class="t-kw">잠잘오는영양제</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">CLA</td>
+          <td class="t-kw">체지방감소</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">멜라토닌</td>
+          <td class="t-kw">수면보조제</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">멜라토닌</td>
+          <td class="t-kw">멜라토닌</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">오메가3</td>
+          <td class="t-kw">알티지오메가3</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">오메가3</td>
+          <td class="t-kw">오메가3효능 오메가3</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">오메가3</td>
+          <td class="t-kw">임산부오메가3</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">꿀</td>
+          <td class="t-kw">마누카꿀스틱</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">꿀</td>
+          <td class="t-kw">아카시아꿀스틱</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">꿀</td>
+          <td class="t-kw">꿀선물세트</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">홍삼액</td>
+          <td class="t-kw">홍삼농축액</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">홍삼액</td>
+          <td class="t-kw">홍삼정</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">홍삼액</td>
+          <td class="t-kw">진세노사이드</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">흑삼차</td>
+          <td class="t-kw">홍삼차</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">흑삼차</td>
+          <td class="t-kw">인삼차</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">흑삼차</td>
+          <td class="t-kw">진세노사이드</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">차전자피(파일럿A)</td>
+          <td class="t-kw">식이섬유영양제</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">차전자피(파일럿A)</td>
+          <td class="t-kw">차전자피분말</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">차전자피(파일럿A)</td>
+          <td class="t-kw">차전자피</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">포스파티딜세린(파일럿B)</td>
+          <td class="t-kw">포스파티딜세린</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">포스파티딜세린(파일럿B)</td>
+          <td class="t-kw">인지력</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr>
+        <tr>
+          <td class="t-label">포스파티딜세린(파일럿B)</td>
+          <td class="t-kw">기억력</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-num">미노출(400+)</td>
+          <td class="t-spark"><svg viewBox="0 0 260 54" class="spark miss" preserveAspectRatio="none"><line x1="0" y1="48" x2="260" y2="48" class="miss-line"/></svg></td>
+          <td><span class="verdict v-flat">⏸ 미노출 유지</span></td>
+          <td class="t-iv">—</td>
+        </tr></tbody>
+    </table>
+  </div>
+  <div class="legend">
+    <span class="lg">🟢 진입 = 400위밖→400위안</span>
+    <span class="lg">🔼 상승</span>
+    <span class="lg">⏸ 무변화/미노출</span>
+    <span class="lg">🔽 하락·이탈</span>
+  </div>
+  <div class="note">
+    <b>지금은 전부 미노출(개입 전 baseline)입니다.</b> 대표님이 위 결재를 승인하고 사모님이 상품명을 반영하면,
+    이 표의 추이가 살아 움직이며 "미노출→진입"이 실측됩니다. 순위는 하루에도 흔들리므로 주 2~3회 측정해
+    <b>2주 이상 추세</b>로 판정합니다.
+  </div>
+</div></section>
+
+<footer><div class="wrap">
+  루나허브 스마트스토어 · 폐쇄루프 실험 시스템 · 공개 대시보드(순위·키워드·판정만 표시, 매출·원가 미노출)
+</div></footer>
+</body>
+</html>
